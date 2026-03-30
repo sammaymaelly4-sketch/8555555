@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { getPorId } from '../lib/catalog'
 
 export function useCart() {
@@ -16,15 +16,27 @@ export function useCart() {
   }
   const clear = () => setItems({})
 
-  const totalQty = Object.values(items).reduce((a, b) => a + b, 0)
-  const totalPrice = Object.entries(items).reduce((acc, [id, qty]) => {
-    const p = getPorId(id)
-    return acc + (p ? p.preco * qty : 0)
-  }, 0)
+  const { totalQty, totalPrice, cartItems } = useMemo(() => {
+    // ⚡ Bolt: memoize cart calculations to avoid expensive getPorId (O(n)) lookups on every render
+    const qtyTotal = Object.values(items).reduce((a, b) => a + b, 0)
 
-  const cartItems = Object.entries(items)
-    .map(([id, qty]) => ({ produto: getPorId(id), qty }))
-    .filter(i => i.produto)
+    let priceTotal = 0
+    const itemsList = []
+
+    for (const [id, qty] of Object.entries(items)) {
+      const p = getPorId(id)
+      if (p) {
+        priceTotal += p.preco * qty
+        itemsList.push({ produto: p, qty })
+      }
+    }
+
+    return {
+      totalQty: qtyTotal,
+      totalPrice: priceTotal,
+      cartItems: itemsList
+    }
+  }, [items])
 
   return { items, add, remove, set, clear, totalQty, totalPrice, cartItems }
 }
