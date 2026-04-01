@@ -1,0 +1,3 @@
+## 2024-05-24 - Cache OpenFoodFacts API responses
+**Learning:** The application repeatedly fetches external images from the OpenFoodFacts API without any caching, leading to redundant network calls when components re-render. Since product images do not change frequently, this results in significant performance bottlenecks and slower load times.
+**Action:** Always verify if external API results, especially ones used directly in component rendering (like product images), can be memoized or cached. A simple `Map`-based memory cache can drastically reduce subsequent network calls for identical barcodes.
