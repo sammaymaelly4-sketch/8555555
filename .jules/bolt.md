@@ -1,0 +1,3 @@
+## 2025-04-02 - Image Resolution Duplication & Caching
+**Learning:** The `resolveImage` API utility, which fetches OpenFoodFacts, is redundantly fetched for the same products because it is fully duplicated in both `App.jsx` and `Login.jsx` due to codebase scrambling. Components remounting trigger duplicate network requests for the same barcodes without memoization.
+**Action:** Always check both `App.jsx` and `Login.jsx` when optimizing API/catalog utilities. Adding a simple in-memory cache to `resolveImage` drastically reduces network latency on navigation.
