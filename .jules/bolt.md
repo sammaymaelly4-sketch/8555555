@@ -1,0 +1,3 @@
+## 2026-04-04 - Cache resolveImage API requests
+**Learning:** The external OpenFoodFacts API is hit repeatedly for the same product barcodes when multiple product cards render or components remount. This causes unnecessary network latency and blocks image rendering. Additionally, core catalog functions including `resolveImage` are duplicated exactly across `App.jsx` and `Login.jsx`.
+**Action:** Implement a module-level cache for API responses in `resolveImage` to prevent duplicate network calls. Ensure the cache and utility changes are applied simultaneously to all duplicated files (`App.jsx` and `Login.jsx`).
