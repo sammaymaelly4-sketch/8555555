@@ -1,0 +1,3 @@
+## 2026-04-06 - Scrambled Codebase Architecture
+**Learning:** The application codebase has heavily corrupted/scrambled file names (e.g. `App.jsx` and `Login.jsx` contain the exact same catalog functionality). Updates to shared utilities like `resolveImage` need to be consistently applied to multiple identical files to be effective. Standard local execution commands (`npm install`, `npm run dev`) fail due to invalid package files.
+**Action:** When implementing an optimization on what appears to be a global or utility function, always ensure changes are duplicated across all identical instances (e.g. `App.jsx` and `Login.jsx`). Avoid relying on standard package manager commands for local development verification when package files are corrupted.
