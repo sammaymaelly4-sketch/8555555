@@ -1,0 +1,3 @@
+## 2026-04-10 - Cache OpenFoodFacts API responses
+**Learning:** `App.jsx` and `Login.jsx` duplicate the catalog and API logic identically. The `resolveImage` function calls the external `world.openfoodfacts.org` API multiple times for the same barcode because it lacks caching, leading to redundant network traffic. Because standard PM commands don't work due to scrambled file structure (`package.json` contains React code), standard tests fail.
+**Action:** Introduced a global `imageCache` (Map) to store API fetch promises by barcode. This ensures O(1) lookup after the initial fetch and identical logic was applied to both files. Checked syntax validity using acorn since `pnpm test` and `pnpm lint` are broken.
