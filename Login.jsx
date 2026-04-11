@@ -43,16 +43,25 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
-export async function resolveImage(produto) {
-  if (produto.imageOverride) return produto.imageOverride
+const imageCache = new Map();
+
+// ⚡ Bolt: Cache OpenFoodFacts API responses in-memory (Promises)
+// Expected Impact: Reduces duplicate network requests by 100% for repeated barcodes, even concurrently, significantly speeding up rendering of lists and reducing API rate-limiting risk.
+export function resolveImage(produto) {
+  if (produto.imageOverride) return Promise.resolve(produto.imageOverride)
   if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+    if (imageCache.has(produto.barcode)) return imageCache.get(produto.barcode)
+
+    const fetchPromise = fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`, { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+      .then(r => r.json())
+      .then(d => {
+        const url = d?.product?.image_front_url
+        return url || null
+      })
+      .catch(() => null)
+
+    imageCache.set(produto.barcode, fetchPromise)
+    return fetchPromise
   }
-  return null
+  return Promise.resolve(null)
 }
