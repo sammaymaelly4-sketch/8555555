@@ -1,0 +1,3 @@
+## 2024-04-11 - Missing In-Memory Caching for External APIs
+**Learning:** The application calls an external API (OpenFoodFacts) dynamically based on product barcodes to resolve images. Without an in-memory cache, identical products requested multiple times on a single page or across components result in repeated identical network requests. This creates network bottlenecks, causes slower time-to-glass for users, and risks rate-limiting from the 3rd-party API.
+**Action:** When working with repeated API fetches based on static keys (like barcodes), always implement an in-memory caching mechanism (such as a Map) so that a subsequent identical request can be skipped, serving the response from cache instead.
