@@ -1,0 +1,3 @@
+## 2024-05-24 - Cache Promises to Prevent Duplicate Concurrent Network Requests
+**Learning:** When fetching resources for items rendered in a list (like images by barcode), components might mount and request the same resource concurrently before the first request finishes. Caching the resolved value isn't enough, as the subsequent requests will trigger before the first one populates the cache.
+**Action:** When implementing in-memory caching for asynchronous operations that may be invoked concurrently, cache the `Promise` itself immediately upon creation. This ensures subsequent concurrent callers await the same network request instead of initiating duplicates.
