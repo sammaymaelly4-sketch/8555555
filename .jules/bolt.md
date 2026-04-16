@@ -1,0 +1,3 @@
+## 2024-05-18 - Promise Caching for Concurrent Components
+**Learning:** When a list of components (like ProductCards) all mount concurrently and attempt to fetch external data (e.g., OpenFoodFacts images based on barcodes), an in-memory cache of resolved values is not enough. The first fetch won't be resolved by the time the subsequent components trigger their fetches, causing identical duplicate network requests.
+**Action:** Always cache the `Promise` of the network request itself rather than the resolved value. Subsequent concurrent requests for the same resource will retrieve and await the same pending Promise.
