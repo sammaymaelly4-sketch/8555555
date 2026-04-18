@@ -1,0 +1,3 @@
+## 2026-04-18 - [Resolve Image Promise Cache]
+**Learning:** In a codebase with heavily repeated core catalog functions (e.g. resolveImage identical in App.jsx and Login.jsx), concurrent fetches can occur easily. Caching the Promise instead of the resolved value avoids duplicate in-flight network requests. Also, it's crucial to evict the promise on transient network errors (by removing from the cache inside catch) to allow retries.
+**Action:** Always cache Promises for asynchronous external API requests when there's potential for concurrency. Ensure to handle negative/null results and appropriately remove failed promises to maintain a healthy cache state. Identical utility copies in multiple files must be synchronized.
