@@ -43,16 +43,29 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
-export async function resolveImage(produto) {
-  if (produto.imageOverride) return produto.imageOverride
+const resolveImageCache = new Map();
+
+// OPTIMIZATION: Promise-based caching for concurrent requests.
+// Prevents duplicate external API calls by caching the Promise instead of the resolved value.
+// Handles transient network errors by evicting the promise on catch, allowing retries.
+export function resolveImage(produto) {
+  if (produto.imageOverride) return Promise.resolve(produto.imageOverride)
   if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+    if (resolveImageCache.has(produto.barcode)) {
+      return resolveImageCache.get(produto.barcode);
+    }
+
+    const promise = fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
+      { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+      .then(r => r.json())
+      .then(d => d?.product?.image_front_url || null)
+      .catch(_ => {
+        resolveImageCache.delete(produto.barcode);
+        return null;
+      });
+
+    resolveImageCache.set(produto.barcode, promise);
+    return promise;
   }
-  return null
+  return Promise.resolve(null)
 }
