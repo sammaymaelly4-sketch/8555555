@@ -1,0 +1,3 @@
+## 2026-04-20 - Promise Caching for Concurrent API Calls
+**Learning:** In a React app, when multiple components mount concurrently and request the same resource via an async API call, caching only the resolved value leads to race conditions where the same network request is made multiple times.
+**Action:** Cache the `Promise` returned by the async function rather than the final value. This ensures concurrent requests hook into the same pending Promise. Additionally, remember to cache negative results (like `null`) to prevent repeated requests for missing resources, but evict the Promise from the cache if a transient error (like a network failure) occurs so that future requests can retry.
