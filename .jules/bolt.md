@@ -1,0 +1,3 @@
+## 2024-04-22 - Promise Caching for Concurrent API Calls
+**Learning:** In a codebase making repeated asynchronous API calls (like OpenFoodFacts API lookups by barcode) that can execute concurrently, caching only the resolved values still leads to redundant network requests if a second fetch is triggered before the first resolves.
+**Action:** When implementing in-memory caching for asynchronous operations invoked concurrently, cache the `Promise` rather than the resolved value to prevent duplicate network requests. Additionally, cache negative results (e.g., `null`) to prevent repeated requests for missing resources, but evict the promise from the cache on transient network errors to allow future retries.
