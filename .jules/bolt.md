@@ -1,0 +1,3 @@
+## 2026-04-23 - [Promise Caching]
+**Learning:** [Concurrent calls to `resolveImage` for the same barcode resulted in duplicate external OpenFoodFacts API requests. Caching the Promise directly rather than the resolved value successfully dedupes identical concurrent fetches while awaiting resolution. Negative result caching combined with transient error eviction prevents thundering herds on missing resources while preserving resilience.]
+**Action:** [When implementing caching for async operations accessed concurrently by multiple components, always cache the Promise. Remember to cache null/negative results but evict on explicit network/fetch errors.]
