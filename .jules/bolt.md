@@ -1,0 +1,3 @@
+## 2024-04-24 - Promise Caching for Concurrent API Requests
+**Learning:** In this scrambled codebase, core utilities like `resolveImage` are identical and duplicated across multiple files (like `App.jsx` and `Login.jsx`). Furthermore, caching the `Promise` itself rather than the resolved value prevents duplicate concurrent network requests for missing images while properly handling negative results (null) and evicting transient errors to allow future retries.
+**Action:** When modifying core logic, always verify if it is duplicated and apply changes to all instances simultaneously. Use Promise-caching to handle duplicate in-flight requests gracefully.
