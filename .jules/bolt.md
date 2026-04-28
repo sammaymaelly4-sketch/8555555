@@ -1,0 +1,3 @@
+## 2024-05-24 - [Promise Caching]
+**Learning:** When implementing in-memory caching for asynchronous operations (like external API calls) invoked concurrently, it is crucial to cache the `Promise` rather than the resolved value to prevent duplicate network requests. Additionally, negative results (e.g., `null`) should be cached to prevent repeated requests for missing resources, but the promise should be evicted from the cache on transient network errors to allow future retries.
+**Action:** Always cache the promise instead of awaiting the value before caching when dealing with potential concurrent requests. Remember to implement explicit eviction handling for transient errors.
