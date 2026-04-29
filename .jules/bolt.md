@@ -1,0 +1,3 @@
+## 2024-04-29 - Promise Caching & Negative Cache
+**Learning:** For asynchronous external API calls (e.g., OpenFoodFacts API) that resolve identically over concurrent invocations, caching the `Promise` prevents duplicative network requests. Furthermore, negative responses (like 404s for missing products) should be explicitly cached to prevent retries of guaranteed-to-fail lookups, whereas transient failures (network drops) should prompt cache eviction to allow recovery on retry.
+**Action:** When implementing caching mechanisms for APIs, distinguish between deterministic absence (404) and transient errors, caching the former and evicting on the latter.
