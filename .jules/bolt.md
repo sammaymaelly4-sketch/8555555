@@ -1,0 +1,3 @@
+## 2024-05-04 - [Cache Promises for Concurrent Requests]
+**Learning:** When fetching resources (like images from OpenFoodFacts API) that are requested concurrently, caching the resolved value is insufficient because multiple requests will fire before the first one resolves. Additionally, caching 404s is necessary to avoid repeating them, but transient errors should evict the promise from the cache to allow retries.
+**Action:** Cache the `Promise` itself rather than the resolved value. If a fetch encounters a transient error, `catch` it and delete the promise from the cache before returning a fallback value so that future calls will retry the network request.
