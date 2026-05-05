@@ -1,0 +1,3 @@
+## 2024-05-24 - [Promise Caching for Concurrent Async Operations]
+ **Learning:** [When implementing in-memory caching for asynchronous operations (like external API calls) invoked concurrently, caching the `Promise` rather than the resolved value prevents duplicate network requests. Additionally, caching negative results (e.g., 404s) prevents repeated requests for missing resources, but evicting the promise from the cache on transient network errors allows future retries.]
+ **Action:** [Cache the promise for concurrent external API calls, treat 404s as cacheable negative results, and evict from cache on transient network errors.]

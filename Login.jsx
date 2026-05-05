@@ -43,16 +43,43 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
+// Optimization: Cache image resolution promises to prevent duplicate network requests
+// when the same barcode is requested concurrently. Treats 404s as negative results.
+const imageCache = new Map()
+
 export async function resolveImage(produto) {
   if (produto.imageOverride) return produto.imageOverride
   if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+    if (imageCache.has(produto.barcode)) {
+      return imageCache.get(produto.barcode)
+    }
+
+    const promise = (async () => {
+      try {
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
+          { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+
+        if (r.status === 404) {
+          return null // Cache negative result to prevent future 404s
+        }
+
+        if (!r.ok) {
+          throw new Error('Network error')
+        }
+
+        const d = await r.json()
+        const url = d?.product?.image_front_url
+        if (url) return url
+        return null
+      } catch (_) {
+        // Evict promise from cache on transient errors to allow retry
+        imageCache.delete(produto.barcode)
+        return null
+      }
+    })()
+
+    imageCache.set(produto.barcode, promise)
+    return promise
   }
   return null
 }
