@@ -1,0 +1,3 @@
+## 2024-05-09 - Caching concurrent async requests and 404s
+**Learning:** When resolving images concurrently, standard caching often leads to redundant requests since the first request hasn't resolved before the second one starts. OpenFoodFacts also returns 404 for missing items which triggers errors that shouldn't evict the cache.
+**Action:** Cache the unresolved Promise instead of the result. When handling APIs that correctly return 404 for not found (like OpenFoodFacts), cache the negative result (e.g. `null`) to prevent repeated lookups, but evict the Promise on transient network errors.
