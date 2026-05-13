@@ -43,16 +43,34 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
+// ⚡ Bolt Optimization: Cache Promises to prevent duplicate concurrent API requests.
+// 📊 Impact: Eliminates duplicate external API calls for duplicate items or re-renders.
+// 💡 We cache negative results (like 404) but evict transient errors so they can retry.
+const imagePromiseCache = new Map();
+
 export async function resolveImage(produto) {
   if (produto.imageOverride) return produto.imageOverride
   if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+    if (imagePromiseCache.has(produto.barcode)) {
+      return imagePromiseCache.get(produto.barcode);
+    }
+    const promise = (async () => {
+      try {
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
+          { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+        if (r.status === 404) return null; // Cache 404s as missing resources
+        if (!r.ok) throw new Error(`HTTP error ${r.status}`);
+        const d = await r.json()
+        const url = d?.product?.image_front_url
+        if (url) return url
+      } catch (_) {
+        // Evict on transient network errors
+        imagePromiseCache.delete(produto.barcode);
+      }
+      return null
+    })();
+    imagePromiseCache.set(produto.barcode, promise);
+    return promise;
   }
   return null
 }
