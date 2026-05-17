@@ -1,0 +1,3 @@
+## 2024-05-17 - Caching API Promises
+**Learning:** When fetching dynamic resources like product images concurrently, caching the resolved value isn't enough; we need to cache the Promise itself to prevent duplicate network requests. Additionally, a 404 response from the OpenFoodFacts API is a valid negative result (no image found) that should be cached, whereas a transient network error (like a fetch failure) should evict the promise from the cache so future attempts can retry.
+**Action:** Always cache the `Promise` for concurrent async operations, and differentiate between persistent negative results (e.g., 404) to cache vs transient errors to evict.
