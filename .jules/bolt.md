@@ -1,0 +1,4 @@
+
+## 2026-05-18 - Promise Caching and OpenFoodFacts 404s
+**Learning:** In heavily duplicated codebases where core API logic like `resolveImage` is duplicated across files (e.g., `App.jsx` and `Login.jsx`), we must remember to apply caching improvements everywhere. Additionally, when caching `fetch` requests to OpenFoodFacts via Promises, it's critical to treat 404s as valid "negative" results to cache (returning `null`) while still explicitly evicting transient/network errors from the cache to allow future retries. Caching the Promise rather than the resolved value prevents duplicate network requests during concurrent loads.
+**Action:** Always verify if optimization targets are duplicated elsewhere. When caching async network requests, cache the Promise directly and explicitly distinguish between caching valid negative results (like 404s) vs evicting the Promise cache on transient errors (like 500s or network failures).
