@@ -1,0 +1,3 @@
+## 2024-05-24 - Promise-based negative caching for API requests
+**Learning:** When fetching external API resources (like OpenFoodFacts images) that may return 404s for invalid barcodes or trigger concurrent requests, standard value caching isn't enough. We must cache the Promise itself to prevent duplicate in-flight requests, and cache negative results (null) to prevent repeating 404s, while evicting the cache on transient network errors.
+**Action:** Implement Promise-level caching for asynchronous lookups, specifically handling HTTP 404 as a valid negative cacheable response, and deleting the cache entry for network failures to allow future retries.
