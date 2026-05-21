@@ -43,16 +43,29 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
-export async function resolveImage(produto) {
-  if (produto.imageOverride) return produto.imageOverride
-  if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+// ⚡ Bolt: Cache promises for concurrent image resolution requests and avoid retrying 404s
+const imagePromiseCache = new Map()
+
+export function resolveImage(produto) {
+  if (produto.imageOverride) return Promise.resolve(produto.imageOverride)
+
+  const cacheKey = produto.barcode
+  if (!cacheKey) return Promise.resolve(null)
+
+  if (imagePromiseCache.has(cacheKey)) {
+    return imagePromiseCache.get(cacheKey)
   }
-  return null
+
+  const promise = fetch(`https://world.openfoodfacts.org/api/v2/product/${cacheKey}.json`,
+    { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+    .then(r => r.json())
+    .then(d => d?.product?.image_front_url || null)
+    .catch(_ => {
+      // Evict from cache on transient network error so it can be retried later
+      imagePromiseCache.delete(cacheKey)
+      return null
+    })
+
+  imagePromiseCache.set(cacheKey, promise)
+  return promise
 }
