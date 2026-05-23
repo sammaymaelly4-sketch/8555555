@@ -1,0 +1,3 @@
+## 2024-05-23 - [Promise caching for concurrent requests]
+**Learning:** [When implementing in-memory caching for asynchronous operations invoked concurrently, cache the Promise rather than the resolved value to prevent duplicate network requests. Also cache negative results like 404s to avoid repeated requests for missing resources, but evict on transient network errors.]
+**Action:** [Implement Promise caching for `resolveImage` using a `Map`, storing the `Promise`. If a network error occurs, `catch` it, remove the key from the cache, and resolve with null. The OpenFoodFacts API returns a 404 if a barcode is not found, which will be cached as null (a valid negative result).]

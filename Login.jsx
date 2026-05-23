@@ -43,16 +43,29 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
-export async function resolveImage(produto) {
-  if (produto.imageOverride) return produto.imageOverride
+// ⚡ Bolt: Promise cache to prevent duplicate network requests for same barcode
+const imageCache = new Map()
+
+export function resolveImage(produto) {
+  if (produto.imageOverride) return Promise.resolve(produto.imageOverride)
+
   if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+    if (imageCache.has(produto.barcode)) {
+      return imageCache.get(produto.barcode)
+    }
+
+    const promise = fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
+      { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+      .then(r => r.json())
+      .then(d => d?.product?.image_front_url || null)
+      .catch((_) => {
+        // Evict from cache on transient network error to allow retries
+        imageCache.delete(produto.barcode)
+        return null
+      })
+
+    imageCache.set(produto.barcode, promise)
+    return promise
   }
-  return null
+  return Promise.resolve(null)
 }
