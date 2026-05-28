@@ -1,0 +1,3 @@
+## 2024-05-28 - [Promise Caching and 404 Handling for resolveImage]
+**Learning:** When implementing in-memory caching for asynchronous operations (like external API calls) invoked concurrently, cache the `Promise` rather than the resolved value to prevent duplicate network requests. Additionally, the OpenFoodFacts API returns a 404 status code when a product barcode is not found. When caching API responses, treat a 404 status as a valid negative result (e.g., returning `null`) to be cached, rather than a transient network error that should trigger cache eviction.
+**Action:** When caching API calls, cache the Promise directly. Return `null` to cache missing items but explicitly `catch` and delete the Promise on transient network errors.
