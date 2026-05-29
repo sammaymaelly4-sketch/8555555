@@ -1,0 +1,3 @@
+## 2024-05-24 - Promise caching for external API
+**Learning:** When dealing with concurrent asynchronous requests to an external API (like OpenFoodFacts), caching resolved values isn't enough to prevent duplicate requests when components mount simultaneously. Furthermore, missing resources (404s) should be treated as valid negative cache hits rather than transient network errors to avoid endless retries.
+**Action:** When implementing in-memory caching for concurrent async operations, cache the Promise itself immediately upon invocation, rather than waiting for resolution. Also, explicitly handle 404 responses as a resolved `null` to ensure the negative result is cached. Only evict the promise on actual network errors to allow future retries.
