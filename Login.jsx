@@ -43,16 +43,39 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
+// Cache promises to prevent duplicate concurrent API requests for the same barcode.
+const imagePromiseCache = new Map();
+
 export async function resolveImage(produto) {
-  if (produto.imageOverride) return produto.imageOverride
-  if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+  if (produto.imageOverride) return produto.imageOverride;
+  if (!produto.barcode) return null;
+
+  if (imagePromiseCache.has(produto.barcode)) {
+    return imagePromiseCache.get(produto.barcode);
   }
-  return null
+
+  const promise = (async () => {
+    try {
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`, {
+        headers: { 'User-Agent': 'MercadinhoCarmen/1.0' }
+      });
+      // Allow caching of 404s (negative caching) by just continuing
+      if (r.ok || r.status === 404) {
+        const d = await r.json();
+        const url = d?.product?.image_front_url;
+        return url || null;
+      }
+      // Evict promise from cache on unexpected non-transient HTTP errors if needed,
+      // but typical transient errors will fall into catch.
+      imagePromiseCache.delete(produto.barcode);
+      return null;
+    } catch (_) {
+      // Evict promise on transient network errors so future requests can retry
+      imagePromiseCache.delete(produto.barcode);
+      return null;
+    }
+  })();
+
+  imagePromiseCache.set(produto.barcode, promise);
+  return promise;
 }
