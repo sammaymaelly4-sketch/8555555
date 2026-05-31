@@ -1,0 +1,3 @@
+## 2024-11-20 - Caching Promises for Concurrent API Requests
+**Learning:** In a codebase with dynamically fetched data that may resolve to the same concurrent requests (like multiple products with the same barcode or multiple similar components mounting at once), caching the resolved value isn't enough because concurrent requests will all trigger the network call before the first one resolves.
+**Action:** Cache the `Promise` of the network request itself rather than the resolved value. Handle 404s by allowing negative caching (return `null`), but explicitly evict the promise from the cache on network/transient errors to allow retries.
