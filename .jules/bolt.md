@@ -1,0 +1,3 @@
+## 2024-03-24 - OpenFoodFacts API Edge Cases for Promise Caching
+**Learning:** The OpenFoodFacts API returns a 404 status code when a product barcode is not found. When implementing Promise caching, treating a 404 as a transient error (and evicting the cache) causes repeated failing network requests for missing products.
+**Action:** When caching API responses, treat a 404 status as a valid negative result (e.g., return `null` and keep the promise in the cache) to prevent redundant requests for missing resources, but still evict the promise on actual transient network errors (like timeouts or 5xx errors) to allow future retries.
