@@ -43,16 +43,39 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
+// ⚡ Bolt: Cache API promises to prevent duplicate concurrent network requests and repeated 404s
+const imageCache = new Map()
+
 export async function resolveImage(produto) {
-  if (produto.imageOverride) return produto.imageOverride
-  if (produto.barcode) {
+  if (produto.imageOverride) return Promise.resolve(produto.imageOverride)
+
+  const barcode = produto.barcode
+  if (!barcode) return Promise.resolve(null)
+
+  if (imageCache.has(barcode)) {
+    return imageCache.get(barcode)
+  }
+
+  const promise = (async () => {
     try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`,
         { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+
+      // Cache 404s (negative result), but throw on transient errors to evict from cache
+      if (!r.ok && r.status !== 404) {
+        throw new Error(`Transient error: ${r.status}`)
+      }
+
       const d = await r.json()
       const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
-  }
-  return null
+      return url || null
+    } catch (_) {
+      // Evict promise on transient network errors so it can be retried
+      imageCache.delete(barcode)
+      return null
+    }
+  })()
+
+  imageCache.set(barcode, promise)
+  return promise
 }
