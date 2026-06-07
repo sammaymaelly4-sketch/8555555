@@ -1,0 +1,3 @@
+## 2024-06-07 - Promise Caching and 404 Results for API Calls
+**Learning:** When fetching from OpenFoodFacts API, missing products return a 404 which is a valid negative result. Caching just resolved values still causes duplicate simultaneous requests. Transient errors should evict the cache to allow retries, while 404s should remain cached as negative results.
+**Action:** When implementing in-memory caching for concurrent async operations, cache the Promise itself rather than the resolved value. Always cache negative results (like null for 404s) but evict the promise on transient network errors.
