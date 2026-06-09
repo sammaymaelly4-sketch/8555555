@@ -43,16 +43,36 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
+// Cache promises to prevent duplicate network requests and cache 404/null responses
+const imagePromiseCache = new Map()
+
 export async function resolveImage(produto) {
   if (produto.imageOverride) return produto.imageOverride
   if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+    if (imagePromiseCache.has(produto.barcode)) {
+      return imagePromiseCache.get(produto.barcode)
+    }
+
+    const promise = (async () => {
+      try {
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
+          { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+
+        // Caching null on 404 or missing image prevents repeating requests for missing resources
+        if (!r.ok) return null
+
+        const d = await r.json()
+        const url = d?.product?.image_front_url
+        return url || null
+      } catch (_) {
+        // Evict promise on transient network error to allow future retries
+        imagePromiseCache.delete(produto.barcode)
+        return null
+      }
+    })()
+
+    imagePromiseCache.set(produto.barcode, promise)
+    return promise
   }
   return null
 }

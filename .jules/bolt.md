@@ -1,0 +1,3 @@
+## 2024-05-18 - Caching Promise and Handling 404s
+**Learning:** When implementing in-memory caching for asynchronous operations (like external API calls) invoked concurrently, caching the `Promise` rather than the resolved value prevents duplicate network requests. Additionally, treating 404 responses as a valid negative result (caching `null`) prevents repeated requests for missing resources, while transient network errors should evict the promise from the cache.
+**Action:** Use a `Map` to cache promises keyed by the resource identifier. Evict the key from the `Map` in the `catch` block of the promise.
