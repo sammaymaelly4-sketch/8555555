@@ -1,0 +1,4 @@
+
+## 2024-05-23 - Caching Promises vs Values for Concurrent Network Requests
+**Learning:** When components render concurrently and request the same external data (like image URLs from OpenFoodFacts), caching just the *value* after resolution still allows multiple duplicate requests to fire off before the first request resolves. Additionally, caching negative results (e.g. 404s returning null) is critical to prevent repeated failing requests for missing resources, but transient network errors should evict the cache to allow future retries.
+**Action:** When implementing in-memory caching for asynchronous operations invoked concurrently, cache the `Promise` rather than the resolved value to prevent duplicate network requests. Treat expected 'not found' errors (404s) as valid negative results to cache, but explicitly catch and evict transient network errors.
