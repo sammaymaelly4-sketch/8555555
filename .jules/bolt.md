@@ -1,0 +1,3 @@
+## 2024-03-24 - Promise caching for duplicate network requests
+ **Learning:** When implementing in-memory caching for asynchronous operations (like external API calls) invoked concurrently, cache the `Promise` rather than the resolved value to prevent duplicate network requests. Additionally, cache negative results (e.g., `null`) to prevent repeated requests for missing resources, but evict the promise from the cache on transient network errors to allow future retries.
+ **Action:** Cache the promise returned by `fetch` directly, and clear the promise from the cache only in the `catch` block (not on 404s, which are valid negative results).
