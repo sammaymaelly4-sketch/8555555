@@ -1,0 +1,4 @@
+
+## 2024-05-18 - Promise Caching for Concurrent API Calls
+**Learning:** In a codebase where asynchronous operations (like external API calls to resolve images via OpenFoodFacts) can be invoked concurrently for the same item, caching the resolved value isn't enough because duplicate network requests will still fire before the first request finishes. Additionally, OpenFoodFacts returns 404 for missing items which should be cached as a valid negative result (null) instead of evicted as a transient error.
+**Action:** When implementing in-memory caching for concurrent asynchronous operations, cache the `Promise` rather than the resolved value. Also, distinguish between permanent missing resources (e.g., 404, which should stay cached) and transient errors (which should evict the promise to allow retries).

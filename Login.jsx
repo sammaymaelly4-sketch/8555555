@@ -43,16 +43,40 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
+// ⚡ Bolt: Cache image resolution promises to avoid duplicate concurrent API calls
+const imagePromiseCache = new Map()
+
 export async function resolveImage(produto) {
   if (produto.imageOverride) return produto.imageOverride
-  if (produto.barcode) {
+  if (!produto.barcode) return null
+
+  if (imagePromiseCache.has(produto.barcode)) {
+    return imagePromiseCache.get(produto.barcode)
+  }
+
+  const promise = (async () => {
     try {
       const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
         { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+
+      if (r.status === 404) {
+        return null;
+      }
+      if (!r.ok) {
+        throw new Error(`Transient error: ${r.status}`)
+      }
+
       const d = await r.json()
       const url = d?.product?.image_front_url
       if (url) return url
-    } catch (_) {}
-  }
-  return null
+      return null
+    } catch (_) {
+      // Evict promise from cache on transient error to allow retry
+      imagePromiseCache.delete(produto.barcode)
+      return null
+    }
+  })()
+
+  imagePromiseCache.set(produto.barcode, promise)
+  return promise
 }
