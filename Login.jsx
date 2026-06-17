@@ -43,16 +43,47 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
+// ⚡ Bolt Optimization: Cache in-flight and completed promises to avoid duplicate requests.
+// This prevents multiple components requesting the same image from firing multiple network calls.
+// We also cache the negative results (null) to avoid hitting the API repeatedly for missing barcodes,
+// but evict the promise on actual network errors so we can retry later.
+const imageCache = new Map();
+
 export async function resolveImage(produto) {
   if (produto.imageOverride) return produto.imageOverride
   if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+    if (imageCache.has(produto.barcode)) {
+      return imageCache.get(produto.barcode);
+    }
+
+    const promise = (async () => {
+      try {
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
+          { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
+
+        // 404 is a valid negative result (barcode not found), cache the null
+        if (r.status === 404) return null;
+
+        if (!r.ok) {
+           // Not a 404 but not OK, maybe transient. Throw to trigger cache eviction.
+           throw new Error(`HTTP error! status: ${r.status}`);
+        }
+
+        const d = await r.json()
+        const url = d?.product?.image_front_url
+        if (url) return url
+
+        return null;
+      } catch (err) {
+        // Evict promise from cache on transient errors (network error, 500s, etc)
+        // so we can try again next time
+        imageCache.delete(produto.barcode);
+        return null;
+      }
+    })();
+
+    imageCache.set(produto.barcode, promise);
+    return promise;
   }
   return null
 }
