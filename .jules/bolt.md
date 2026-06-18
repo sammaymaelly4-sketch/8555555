@@ -1,0 +1,3 @@
+## 2024-05-24 - Promise-based Caching and 404 Handling
+**Learning:** When caching asynchronous operations like OpenFoodFacts API calls, concurrent requests for the same missing resource cause duplicate network traffic. The API returns 404 when a barcode is missing, which should be cached as a negative result (null) rather than evicted as a transient error.
+**Action:** Cache the `Promise` of the network request rather than the resolved value to handle concurrent requests. Treat 404s as valid cacheable results, but evict the promise from the cache on transient network errors (like 500s or fetch failures) to allow future retries.
