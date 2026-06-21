@@ -1,0 +1,3 @@
+## 2024-05-18 - Caching Async API Promises
+**Learning:** When dealing with multiple concurrent renders or network requests in React, caching the resolved value of an API call is insufficient because duplicate requests will fire while the first request is still pending. Instead, cache the `Promise` itself. Additionally, caching negative outcomes (like 404s for missing products) prevents repeated failure requests, but true network errors should evict the cache to allow retries.
+**Action:** When implementing in-memory caches for async calls, cache the Promise directly, treat 404s as valid "null" results, and only delete the cache entry on transient network failures.
