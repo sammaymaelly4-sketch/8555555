@@ -1,0 +1,3 @@
+## 2024-05-18 - Promise-Based API Response Caching
+**Learning:** Due to concurrent rendering in React, initiating duplicate network requests for the same external resource before the first one completes is a common bottleneck. Simple caching of resolved values doesn't fix concurrent duplicate triggers.
+**Action:** Implemented a Promise-based cache that stores the active `Promise` of the network request. Crucially, cache 404 negative results (to avoid repeatedly asking for missing data) but evict the Promise from the cache upon hard network errors to allow subsequent retries. Applied identical logic to both `App.jsx` and `Login.jsx` because of the codebase's scrambled state.
