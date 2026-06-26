@@ -1,0 +1,4 @@
+
+## 2024-05-14 - Promise Caching and Scrambled Utility Functions
+**Learning:** The `resolveImage` function calls the external OpenFoodFacts API and requires an in-memory Promise cache to handle concurrent requests efficiently. Critically, 404 responses must be cached as valid negative results to prevent repeated lookups for missing barcodes, rather than being treated as transient errors to evict. Furthermore, core utilities like `resolveImage` are identically duplicated in both `App.jsx` and `Login.jsx` due to a corrupted codebase structure, requiring dual modifications for any underlying changes.
+**Action:** When implementing or fixing caching logic in this application, ensure identical updates are made to `App.jsx` and `Login.jsx`. Cache promises directly rather than resolved values to squash duplicate inflight requests, and intentionally cache API negative results (e.g., 404s) to avoid unnecessary subsequent fetches.
