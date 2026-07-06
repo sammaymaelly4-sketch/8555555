@@ -1,0 +1,4 @@
+
+## 2024-05-18 - Caching In-Flight API Promises
+**Learning:** In a scrambled codebase where multiple components (App.jsx, Login.jsx) define the same API fetch logic and could execute identical requests concurrently, caching the resolved value isn't enough. We must cache the *Promise* itself to ensure concurrent requests for the same product barcode wait on a single in-flight fetch. Additionally, OpenFoodFacts returns a 404 for missing barcodes, which is a valid negative result to cache, not a transient error that should trigger cache eviction.
+**Action:** When implementing application-level caching for external network requests, cache the Promise object. Explicitly distinguish between expected negative results (like 404) and transient network failures, evicting the promise from the cache only for the latter to allow retries. Always apply the fix identically to duplicated logic files (App.jsx and Login.jsx).
