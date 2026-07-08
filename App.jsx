@@ -43,16 +43,39 @@ export const getDestaques      = ()    => PRODUTOS.filter(p => p.ativo && p.dest
 export const getPorId          = (id)  => PRODUTOS.find(p => p.id === id)
 export const formatPreco       = (v)   => `R$ ${v.toFixed(2).replace('.',',')}`
 
-export async function resolveImage(produto) {
-  if (produto.imageOverride) return produto.imageOverride
-  if (produto.barcode) {
-    try {
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`,
-        { headers: { 'User-Agent': 'MercadinhoCarmen/1.0' } })
-      const d = await r.json()
-      const url = d?.product?.image_front_url
-      if (url) return url
-    } catch (_) {}
+const resolveImageCache = new Map();
+
+// ⚡ OPTIMIZATION: Cache in-flight promises to prevent duplicate API requests
+// This reduces network latency and API quota usage for repeated products
+export function resolveImage(produto) {
+  if (produto.imageOverride) return Promise.resolve(produto.imageOverride);
+  if (!produto.barcode) return Promise.resolve(null);
+
+  if (resolveImageCache.has(produto.barcode)) {
+    return resolveImageCache.get(produto.barcode);
   }
-  return null
+
+  const promise = (async () => {
+    try {
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${produto.barcode}.json`, {
+        headers: { 'User-Agent': 'MercadinhoCarmen/1.0' }
+      });
+      if (r.status === 404) return null; // Cache negative result
+      if (!r.ok) {
+        resolveImageCache.delete(produto.barcode); // Evict on transient error
+        return null;
+      }
+      const d = await r.json();
+      if (d?.status === 0) return null; // Cache negative result
+      const url = d?.product?.image_front_url;
+      if (url) return url;
+      return null;
+    } catch (_) {
+      resolveImageCache.delete(produto.barcode); // Evict on transient error
+      return null;
+    }
+  })();
+
+  resolveImageCache.set(produto.barcode, promise);
+  return promise;
 }
