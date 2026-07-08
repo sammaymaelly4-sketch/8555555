@@ -1,0 +1,4 @@
+
+## 2024-07-08 - Promise caching for external APIs
+**Learning:** In codebases where identical async tasks (like fetching external images for the same product barcode) are triggered repeatedly in rapid succession, simple value caching isn't enough to prevent duplicate network requests, as concurrent calls will all miss the cache before the first one resolves. Furthermore, handling "negative results" (like 404s or status: 0) is important to avoid endlessly retrying missing resources.
+**Action:** Implement Promise caching: immediately store the pending `Promise` in the cache instead of the resolved value. Waiters for the same resource will just await the same promise. Cache valid negative responses (e.g. `null` on 404), but specifically `delete` the promise from the cache on transient errors (like network failures or 500s) to allow future retries. Also note the intentional duplicate logic between `App.jsx` and `Login.jsx` here.
